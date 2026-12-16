@@ -1,0 +1,17 @@
+[package]
+name = "pi-radio-bot"
+version = "0.1.0"
+edition = "2021"
+description = "Telegram bot that controls the pi-radio mpd player"
+license = "MIT"
+
+[dependencies]
+ureq = { version = "2", features = ["json"] }
+serde_json = "1"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"
