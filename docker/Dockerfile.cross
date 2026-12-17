@@ -1,10 +1,14 @@
-# Cross-build image for the Raspberry Pi Zero 2 W (aarch64, glibc).
-# Bookworm's glibc (2.36) is older than Trixie's, so the binaries run on the Pi.
+# Build image: native x86_64 plus cross-compilers for 64-bit and 32-bit ARM
+# (Raspberry Pi OS 64-bit / 32-bit). Bookworm's glibc (2.36) is older than
+# current distros', so the binaries run on Bookworm, Trixie and newer.
 FROM rust:1.100-bookworm
 RUN apt-get update \
- && apt-get install -y --no-install-recommends gcc-aarch64-linux-gnu libc6-dev-arm64-cross \
+ && apt-get install -y --no-install-recommends \
+      gcc-aarch64-linux-gnu libc6-dev-arm64-cross \
+      gcc-arm-linux-gnueabihf libc6-dev-armhf-cross \
  && rm -rf /var/lib/apt/lists/* \
  && rustup component add rustfmt clippy \
- && rustup target add aarch64-unknown-linux-gnu
-ENV CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc
+ && rustup target add aarch64-unknown-linux-gnu armv7-unknown-linux-gnueabihf
+ENV CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc \
+    CARGO_TARGET_ARMV7_UNKNOWN_LINUX_GNUEABIHF_LINKER=arm-linux-gnueabihf-gcc
 WORKDIR /src

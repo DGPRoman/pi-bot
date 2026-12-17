@@ -14,15 +14,15 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  rust:
-    name: fmt, clippy, test, aarch64 build
+  check:
+    name: fmt, clippy, test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       # The same image scripts/cargo.sh uses locally.
       - name: Build the toolchain image
-        run: docker build -t pi-radio-cross -f docker/Dockerfile.cross docker
+        run: docker build -t pi-bot-cross -f docker/Dockerfile.cross docker
 
       - name: Format
         run: scripts/cargo.sh fmt --check
@@ -33,10 +33,26 @@ jobs:
       - name: Test
         run: scripts/cargo.sh test --locked
 
-      - name: Build for the Pi
-        run: scripts/cargo.sh build --release --locked --target aarch64-unknown-linux-gnu
+  build:
+    name: build ${{ matrix.target }}
+    needs: check
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        target:
+          - aarch64-unknown-linux-gnu      # Raspberry Pi OS 64-bit
+          - armv7-unknown-linux-gnueabihf  # Raspberry Pi OS 32-bit
+          - x86_64-unknown-linux-gnu       # PCs, servers
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Build the toolchain image
+        run: docker build -t pi-bot-cross -f docker/Dockerfile.cross docker
+
+      - name: Build
+        run: scripts/cargo.sh build --release --locked --target ${{ matrix.target }}
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: pi-radio-bot-aarch64
-          path: target/aarch64-unknown-linux-gnu/release/pi-radio-bot
+          name: pi-bot-${{ matrix.target }}
+          path: target/${{ matrix.target }}/release/pi-bot

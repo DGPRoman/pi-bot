@@ -1,8 +1,9 @@
-//! Chat commands: parse text, run it against a [`Player`], build the reply.
+//! Radio commands: parse text, run it against a [`Player`], build the reply.
 use crate::player::Player;
 use std::io;
 
 pub const HELP: &str = "\
+Radio:
 /now - what is playing
 /list - stations
 /play N - play station N (or just send N)
@@ -13,7 +14,6 @@ pub const HELP: &str = "\
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum Command {
-    Help,
     Now,
     List,
     Play(Option<usize>),
@@ -23,7 +23,11 @@ pub enum Command {
 }
 
 /// Parse a message. `Err` carries a usage hint for the user.
-pub fn parse(text: &str) -> Result<Command, String> {
+pub fn parse(text: &str) -> Option<Result<Command, String>> {
+    parse_inner(text).transpose()
+}
+
+fn parse_inner(text: &str) -> Result<Option<Command>, String> {
     let text = text.trim();
     let (cmd, arg) = text
         .split_once(char::is_whitespace)
@@ -34,7 +38,7 @@ pub fn parse(text: &str) -> Result<Command, String> {
         Ok(n) if n >= 1 => Ok(n),
         _ => Err("station number, e.g. /play 2".to_string()),
     };
-    Ok(match cmd {
+    Ok(Some(match cmd {
         "/now" => Command::Now,
         "/list" => Command::List,
         "/play" if arg.is_empty() => Command::Play(None),
@@ -50,14 +54,13 @@ pub fn parse(text: &str) -> Result<Command, String> {
             Ok(v) if v <= 100 => Command::Volume(Some(v)),
             _ => return Err("volume is 0-100, e.g. /vol 40".into()),
         },
-        _ => Command::Help,
-    })
+        _ => return Ok(None),
+    }))
 }
 
 /// Run `cmd` and return the reply text.
 pub fn run(cmd: Command, p: &mut impl Player) -> io::Result<String> {
     match cmd {
-        Command::Help => Ok(HELP.into()),
         Command::Now => now(p),
         Command::List => {
             let names = p.stations()?;
@@ -131,14 +134,15 @@ mod tests {
 
     #[test]
     fn parses() {
-        assert_eq!(parse("/now"), Ok(Command::Now));
-        assert_eq!(parse("/play@RadioBot 3"), Ok(Command::Play(Some(3))));
-        assert_eq!(parse("2"), Ok(Command::Play(Some(2))));
-        assert_eq!(parse("/play"), Ok(Command::Play(None)));
-        assert_eq!(parse("/vol 40%"), Ok(Command::Volume(Some(40))));
-        assert!(parse("/vol 140").is_err());
-        assert!(parse("/play 0").is_err());
-        assert_eq!(parse("hello"), Ok(Command::Help));
+        assert_eq!(parse("/now"), Some(Ok(Command::Now)));
+        assert_eq!(parse("/play@RadioBot 3"), Some(Ok(Command::Play(Some(3)))));
+        assert_eq!(parse("2"), Some(Ok(Command::Play(Some(2)))));
+        assert_eq!(parse("/play"), Some(Ok(Command::Play(None))));
+        assert_eq!(parse("/vol 40%"), Some(Ok(Command::Volume(Some(40)))));
+        assert!(matches!(parse("/vol 140"), Some(Err(_))));
+        assert!(matches!(parse("/play 0"), Some(Err(_))));
+        assert_eq!(parse("hello"), None);
+        assert_eq!(parse("/status"), None);
     }
 
     #[derive(Default)]
