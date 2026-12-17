@@ -1,20 +1,36 @@
 [Unit]
 Description=pi-radio Telegram bot
+Documentation=https://github.com/DGPRoman/pi-radio-bot
 After=network-online.target mpd.service
 Wants=network-online.target
+
 [Service]
 ExecStart=/usr/local/bin/pi-radio-bot
 EnvironmentFile=/etc/pi-radio-bot.env
 DynamicUser=yes
 Restart=always
 RestartSec=10
+
+# Rarely used: never compete with audio.
 Nice=10
 CPUWeight=20
 IOWeight=20
 MemoryMax=64M
+
 NoNewPrivileges=yes
+CapabilityBoundingSet=
 ProtectSystem=strict
 ProtectHome=yes
 PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RestrictNamespaces=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+
 [Install]
 WantedBy=multi-user.target

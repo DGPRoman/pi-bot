@@ -4,10 +4,14 @@ version = "0.1.0"
 edition = "2021"
 description = "Telegram bot that controls the pi-radio mpd player"
 license = "MIT"
+repository = "https://github.com/DGPRoman/pi-radio-bot"
+rust-version = "1.85"
 
 [dependencies]
 ureq = { version = "2", features = ["json"] }
 serde_json = "1"
+log = "0.4"
+env_logger = { version = "0.11", default-features = false }
 
 [profile.release]
 opt-level = "s"
